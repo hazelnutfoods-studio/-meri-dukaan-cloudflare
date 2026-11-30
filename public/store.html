@@ -36,7 +36,7 @@ button{cursor:pointer}a{color:inherit}
 .ybtn{display:inline-flex;align-items:center;height:42px;padding:0 20px;border-radius:13px;background:var(--ye);color:var(--ink);font-size:14px;font-weight:800;border:none}
 .dots{margin-top:12px;display:flex;justify-content:center;gap:6px}.dots span{width:8px;height:8px;border-radius:4px;background:#CDB8EA}.dots span:first-child{width:22px;background:var(--pu)}
 .sh{margin:24px 20px 0;display:flex;align-items:center;justify-content:space-between}.sh h2{margin:0;font-size:19px;font-weight:800}.sh a{font-size:14px;font-weight:700;color:var(--pu);text-decoration:none;padding:10px 0 10px 10px;cursor:pointer}
-.row{margin:6px 0 0;padding:0 20px;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none}.row::-webkit-scrollbar{display:none}.row>.pc{width:160px;flex:none}
+.row{margin:6px 0 0;padding:0 20px;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none}.row{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}.row::-webkit-scrollbar{display:none}.row>.pc{width:160px;flex:none}
 .grid{margin:12px 20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .pc{position:relative;border-radius:20px;background:#fff;border:1px solid var(--line);padding:10px;cursor:pointer;display:flex;flex-direction:column}
 .pc .pim{position:relative;height:116px;border-radius:14px;background:var(--lav);display:flex;align-items:center;justify-content:center;font-size:2.4rem;overflow:hidden}.grid .pc .pim{height:128px}.pc .pim.b{background:var(--ye2)}.pc .pim img{width:96px;height:96px;object-fit:contain}.grid .pc .pim img{width:108px;height:108px}
@@ -65,7 +65,7 @@ button{cursor:pointer}a{color:inherit}
 .wa{position:fixed;right:max(16px,calc(50% - 224px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:19;width:56px;height:56px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(42,21,86,.28)}.wa svg{width:30px;height:30px;fill:#fff}
 .bar{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:30;background:#fff;border-top:1px solid var(--line)}.bar>div{max-width:480px;margin:0 auto;min-height:80px;padding:12px 20px;display:flex;align-items:center;gap:12px}
 .bar .tt small{display:block;font-size:12px;color:var(--mute);font-weight:700}.bar .tt b{font-size:22px;font-weight:800;line-height:1.1}
-.pbtn{flex:1;height:54px;border:none;border-radius:16px;background:var(--pu);color:#fff;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;text-decoration:none}.pbtn[disabled]{opacity:.55}
+.pbtn{flex:1;height:54px;border:none;border-radius:16px;background:var(--pu);color:#fff;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;text-decoration:none}.pbtn[disabled]{opacity:.55}.pbtn.ask{background:var(--lav);color:var(--pu);border:2px solid var(--pu)}
 .gbtn{width:100%;height:54px;border:1.5px solid var(--line);border-radius:16px;background:#fff;color:var(--pu);font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 20px}
 .qty{display:flex;align-items:center;height:54px;border-radius:16px;background:var(--lav);flex:none;color:var(--pu)}.qty button{width:44px;height:54px;padding:0;border:none;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center}.qty b{min-width:22px;text-align:center;font-size:17px;font-weight:800;color:var(--ink)}
 .qty.s{height:40px;border-radius:12px;background:var(--lav2);border:1px solid var(--lav)}.qty.s button{width:40px;height:40px}.qty.s b{font-size:16px;min-width:18px}.qty.mini{height:44px;border-radius:14px;background:var(--pu);border:none;color:#fff}.qty.mini button{width:30px;height:44px}.qty.mini b{color:#fff;min-width:20px}
@@ -215,6 +215,16 @@ async function heart(e, id) {
   const on = !wished(id); me.wishlist = on ? [...me.wishlist, id] : me.wishlist.filter(x => x !== id); render();
   try { await api("/c/wishlist", "PUT", { id, on }); } catch (er) { toast(er.message); loadMe(); }
 }
+// "Notify me" on a sold-out product: one tap. The first time, the customer logs in (with an email code) and the request is saved for them straight after.
+const asked = p => !!(me && me.notify && me.notify[p.id] > (p.rs || 0));
+const notifyBtn = p => asked(p)
+  ? `<button class="pbtn ask" onclick="notifyMe('${p.id}',false)" aria-label="Cancel the stock reminder">${ic("check", 20, 2.6)} We’ll tell you · tap to undo</button>`
+  : `<button class="pbtn" onclick="notifyMe('${p.id}',true)">${ic("bell", 20, 2.2)} Notify me when back</button>`;
+async function notifyMe(id, on) {
+  if (!token) { LS.set("pn", id); toast("Log in once, and we’ll remember your request."); go("login"); return; }
+  me.notify = { ...(me.notify || {}) }; on ? me.notify[id] = Date.now() : delete me.notify[id]; render();
+  try { await api("/c/notify", "PUT", { id, on }); toast(on ? "Done! We’ll contact you as soon as it’s back in stock." : "Okay, no reminder."); } catch (er) { toast(er.message); loadMe(); }
+}
 // New / Bestseller: the shop decides by itself (the 4 newest, the 8 best sellers) unless the owner chose "always" or "never" for a product
 const autoBest = () => shop.products.filter(p => p.sold > 0).sort((a, b) => b.sold - a.sold).slice(0, 8).map(p => p.id);
 const isNew = p => p.nw === "on" || (p.nw !== "off" && newest().includes(p.id));
@@ -306,7 +316,7 @@ function product() {
     ${p.description || rows.length ? `<div class="about"><h2>About this ${esc(kind)}</h2>${p.description ? `<p class="dsc" id="dsc">${esc(p.description)}</p>${long ? `<button class="lk rm" onclick="const d=document.getElementById('dsc');d.classList.toggle('open');this.textContent=d.classList.contains('open')?'Show less':'Read more'">Read more</button>` : ""}` : ""}
       ${rows.length ? `<div class="drows">${rows.map(r => `<div><span>${r[0]}</span><b>${r[0] === "Brand" ? r[1] : esc(r[1])}</b></div>`).join("")}</div>` : ""}</div>` : ""}
     <div class="tnote">${ic("truck", 22)}<div>Pay by cash or UPI. Delivery charges will be added in the final invoice.</div></div></div>
-    <div class="bar"><div>${so ? '<button class="pbtn" disabled>Sold out</button>' : n ? `<div class="qty"><button aria-label="Remove one" onclick="chg('${p.id}',-1)">${ic("minus", 18, 2.6)}</button><b>${n}</b><button aria-label="Add one" onclick="chg('${p.id}',1)">${ic("plus", 18, 2.6)}</button></div><button class="pbtn" onclick="go('cart')">Go to cart · ₹${cartTotal()}</button>` : `<div class="qty"><button aria-label="Remove one" onclick="pqSet(-1)">${ic("minus", 18, 2.6)}</button><b id="pqn">${pq}</b><button aria-label="Add one" onclick="pqSet(1)">${ic("plus", 18, 2.6)}</button></div><button class="pbtn" id="pqb" onclick="addPending('${p.id}')">Add to cart · ₹${p.price * pq}</button>`}</div></div>`;
+    <div class="bar"><div>${so ? notifyBtn(p) : n ? `<div class="qty"><button aria-label="Remove one" onclick="chg('${p.id}',-1)">${ic("minus", 18, 2.6)}</button><b>${n}</b><button aria-label="Add one" onclick="chg('${p.id}',1)">${ic("plus", 18, 2.6)}</button></div><button class="pbtn" onclick="go('cart')">Go to cart · ₹${cartTotal()}</button>` : `<div class="qty"><button aria-label="Remove one" onclick="pqSet(-1)">${ic("minus", 18, 2.6)}</button><b id="pqn">${pq}</b><button aria-label="Add one" onclick="pqSet(1)">${ic("plus", 18, 2.6)}</button></div><button class="pbtn" id="pqb" onclick="addPending('${p.id}')">Add to cart · ₹${p.price * pq}</button>`}</div></div>`;
 }
 function brandView() {
   const b = view[1], list = shop.products.filter(p => (p.brand || "").trim().toLowerCase() === String(b).trim().toLowerCase()), n = list.length;
@@ -396,7 +406,8 @@ async function sendOtp() {
 }
 async function verifyOtp() {
   const code = $("code") ? $("code").value : ""; busy = true; msg = ""; render();
-  try { const j = await api("/c/verify", "POST", { email: otp.email, code }); token = j.token; LS.set("tok", token); otp = { email: "", sent: false, at: 0 }; await loadMe(); stack = []; view = ["account"]; toast("Welcome!"); }
+  try { const j = await api("/c/verify", "POST", { email: otp.email, code }); token = j.token; LS.set("tok", token); otp = { email: "", sent: false, at: 0 }; await loadMe(); stack = []; view = ["account"]; toast("Welcome!"); const pn = LS.get("pn"); LS.set("pn", null);
+    if (pn) { try { await api("/c/notify", "PUT", { id: pn, on: true }); await loadMe(); view = ["product", pn]; toast("Done! We’ll tell you when it’s back."); } catch (er) { toast(er.message); } render(); } }
   catch (er) { msg = er.message; }
   busy = false; render();
 }

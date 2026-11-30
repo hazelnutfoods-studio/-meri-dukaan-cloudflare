@@ -154,6 +154,7 @@ class Query {
   async get() {
     await ready(); const col = this._col, w = ["col=?"], b = [col.path];
     for (const [f, op, v] of this._f) {
+      if (f === "__name__") { if (op !== ">") throw new Error("Unsupported filter " + op); w.push("id > ?"); b.push(String(v)); continue; } // paging by record id
       const E = fieldExpr(f);
       if (op === "array-contains") { w.push(`json_type(data,'$.${f}')='array' AND EXISTS (SELECT 1 FROM json_each(data,'$.${f}') WHERE value=?)`); b.push(bindv(v)); }
       else if (op === "in") { const a = (v || []).slice(0, 90); w.push(a.length ? `${E} IN (${a.map(() => "?").join(",")})` : "0"); b.push(...a.map(bindv)); }
@@ -161,8 +162,8 @@ class Query {
       else if (["<", "<=", ">", ">=", "!="].includes(op)) { w.push(`${E} ${op} ?${op === "!=" ? ` AND ${E} IS NOT NULL` : ""}`); b.push(bindv(v)); }
       else throw new Error("Unsupported filter " + op);
     }
-    for (const [f] of this._o) w.push(`${fieldExpr(f)} IS NOT NULL`); // like Firebase, records without that field are left out
-    const ord = this._o.length ? " ORDER BY " + this._o.map(([f, d]) => `${fieldExpr(f)} ${d}`).join(", ") + `, id ${this._o[this._o.length - 1][1]}` : "";
+    for (const [f] of this._o) if (f !== "__name__") w.push(`${fieldExpr(f)} IS NOT NULL`); // like Firebase, records without that field are left out
+    const ord = this._o.length ? " ORDER BY " + this._o.map(([f, d]) => `${f === "__name__" ? "id" : fieldExpr(f)} ${d}`).join(", ") + `, id ${this._o[this._o.length - 1][1]}` : "";
     // tell the database which index to use, so it never reads the whole table when an index can answer
     const have = INDEX[col.name] || [], pick = (this._f.find(([f, op]) => have.includes(f) && ["==", "<", "<=", ">", ">="].includes(op)) || [])[0] || (this._o.find(([f]) => have.includes(f)) || [])[0];
     const from = pick ? `${col._table} INDEXED BY idx_${col.name}_${pick}` : col._table;

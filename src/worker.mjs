@@ -3,6 +3,7 @@ import { httpServerHandler } from "cloudflare:node";
 import { env } from "cloudflare:workers";
 import fontR from "./fonts/Regular.ttf";
 import fontB from "./fonts/Bold.ttf";
+import { secure } from "./headers.mjs";
 
 globalThis.getEnv = () => env;
 globalThis.__FONTS = { r: Buffer.from(fontR), b: Buffer.from(fontB) }; // invoice PDF fonts
@@ -12,7 +13,7 @@ const node = httpServerHandler({ port: 3000 });
 
 const PAGE = p => p === "/" || p === "" ? "/store.html" : p === "/manage" || p === "/manage/" ? "/manage.html" : p === "/move" || p === "/move/" ? "/move.html" : /^\/invoice\/[^/]+\/[^/]+\/?$/.test(p) ? "/invoice.html" : null;
 
-export default {
+const handle = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), p = url.pathname;
     if (p.startsWith("/api/")) {
@@ -32,3 +33,5 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+export default { fetch: async (request, env, ctx) => secure(await handle.fetch(request, env, ctx)) }; // every answer gets the safety headers

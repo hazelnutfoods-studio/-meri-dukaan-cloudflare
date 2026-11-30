@@ -14,7 +14,7 @@ button{width:100%;font:inherit;font-weight:700;border:0;border-radius:14px;paddi
 <div class="c"><h2>Step 2 – Load the file into this shop</h2><p>Open this page on your <b>new (Cloudflare)</b> website, pick the file and press the button.</p>
 <input id="k2" type="password" placeholder="Your owner password" autocomplete="off"><input id="f" type="file" accept=".json,application/json"><button id="b2" onclick="inn()">Load file into this shop</button><div class="log" id="l2"></div></div></div>
 <script>
-const $ = id => document.getElementById(id), PARTS = ["store", "brands", "tags", "suppliers", "products", "photos", "purchases", "orders", "customers", "reviews", "drafts", "trash", "users", "stats"];
+const $ = id => document.getElementById(id), PARTS = ["store", "brands", "tags", "suppliers", "products", "photos", "purchases", "orders", "customers", "reviews", "drafts", "trash", "users", "stats", "stockLog"];
 const say = (id, t, c) => { const e = $(id); e.className = "log " + (c || ""); e.textContent = t; };
 const slug = async () => (await (await fetch("/api/config")).json()).slug;
 const hdr = k => ({ "x-key": k, "Content-Type": "application/json" });

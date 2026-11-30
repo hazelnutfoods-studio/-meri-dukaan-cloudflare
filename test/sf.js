@@ -80,6 +80,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   w.eval("go('track', me.orders[0].number)"); ok(/Order placed/.test(txt()) && /Preparing your chocolates/.test(txt()) && /Out for delivery/.test(txt()), "tracking steps");
   w.eval("reorder(me.orders[0].number)"); ok(/Checkout/.test(txt()), "reorder fills cart");
   ok(errs.length === 0, "no page errors " + errs.join("|"));
-  { const cl = await call(M + "/customers"); const am = cl.j.find(c => c.email === "amit@mail.com"); ok(cl.s === 200 && am && am.orders >= 1 && am.value > 0 && am.paid <= am.value, "customers list shows Amit with orders, value, paid: " + JSON.stringify(am)); ok(!cl.j.some(c => c.email === "g@x.com"), "a guest checkout is not an account"); ok(Object.keys(am).sort().join() === "email,name,orders,paid,since,value", "only the basic fields are sent"); }
+  { const cl = await call(M + "/customers"); const am = cl.j.find(c => c.email === "amit@mail.com"); ok(cl.s === 200 && am && am.orders >= 1 && am.value > 0 && am.paid <= am.value, "customers list shows Amit with orders, value, paid: " + JSON.stringify(am)); ok(!cl.j.some(c => c.email === "g@x.com"), "a guest checkout is not an account"); ok(Object.keys(am).sort().join() === "email,last,name,orders,paid,since,value", "only the basic fields are sent"); }
   console.log("STORE: ALL " + pass + " PASSED"); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

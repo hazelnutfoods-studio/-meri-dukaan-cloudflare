@@ -195,7 +195,7 @@ app.get("/api/store/:slug", h(async (req, res) => {
     name: s.data().name, maxQty: maxQtyOf(s.data()), phone: (s.data().business || {}).phone || "", banners: (s.data().banners || []).map(b => bannerOut(req.params.slug, b)), tags: tg.docs.map(d => d.data().name), tagPics: Object.fromEntries(tg.docs.filter(d => d.data().photo).map(d => [d.data().name, `/api/photo/${req.params.slug}/${d.data().photo}`])),
     products: ps.docs.filter(d => !isExpired(d.data())).sort((a, b) => when(a) - when(b)).map(d => {
       const x = d.data(), photos = (x.photos || []).map(i => `/api/photo/${req.params.slug}/${i}`);
-      return { id: d.id, name: x.name, price: x.price, mrp: x.mrp > x.price ? x.mrp : 0, description: x.description || "", qty: x.qty == null ? null : sellable(x), tags: x.tags || [], group: x.mergeUnder || d.id, kind: x.kind || "general", brand: x.brand || "", o1: x.o1 || "", o2: x.o2 || "", sold: x.sold || 0, nw: x.nw || "", bs: x.bs || "", exp: x.qty === 0 ? "" : nextExpiry(batchesOf(x), x.expiry), featured: !!x.featured, at: when(d), photos: photos.length ? photos : (x.image ? [x.image] : []) };
+      return { id: d.id, name: x.name, price: x.price, mrp: x.mrp > x.price ? x.mrp : 0, description: x.description || "", qty: x.qty == null ? null : sellable(x), rs: x.alertSentAt || 0, tags: x.tags || [], group: x.mergeUnder || d.id, kind: x.kind || "general", brand: x.brand || "", o1: x.o1 || "", o2: x.o2 || "", sold: x.sold || 0, nw: x.nw || "", bs: x.bs || "", exp: x.qty === 0 ? "" : nextExpiry(batchesOf(x), x.expiry), featured: !!x.featured, at: when(d), photos: photos.length ? photos : (x.image ? [x.image] : []) };
     }),
     wa: waOf(s.data()), hasUpi: !!(s.data().business || {}).upi, rating: (s.data().rev || {}).n ? { n: s.data().rev.n, avg: Math.round(10 * s.data().rev.sum / s.data().rev.n) / 10 } : null,
     reviews: rv.docs.map(d => d.data()).map(r => ({ name: r.name, rating: r.rating, text: r.text, at: r.at })),
@@ -298,7 +298,7 @@ app.post(cm + "/verify", otpLimit, h(async (req, res) => {
   if (!same(mac("otp:" + req.params.slug + ":" + email + ":" + code), d.data().h)) { await ref.update({ tries: (d.data().tries || 0) + 1 }); throw new Bad("That code is not right. Please check it and try again."); }
   await ref.delete();
   const cr = sub(req, "customers").doc(email);
-  if (!(await cr.get()).exists) await cr.set({ email, name: "", phone: "", addresses: [], wishlist: [], notifRead: 0, createdAt: stamp() });
+  if (!(await cr.get()).exists) await cr.set({ email, name: "", phone: "", addresses: [], wishlist: [], notifRead: 0, createdAt: stamp(), lastSeen: Date.now() }); else await cr.update({ lastSeen: Date.now() });
   res.json({ token: sign({ c: email, slug: req.params.slug, exp: Date.now() + 90 * 864e5 }) });
 }));
 
@@ -321,7 +321,8 @@ app.get(cm + "/me", custAuth, h(async (req, res) => {
   const [c, os, shop] = await Promise.all([sub(req, "customers").doc(req.cust.email).get(), sub(req, "orders").where("email", "==", req.cust.email).get(), store(req.params.slug).get()]);
   const d = c.exists ? c.data() : { name: "", phone: "", addresses: [], wishlist: [], notifRead: 0 };
   const orders = os.docs.map(x => orderOut(x.data(), shop.data(), req.params.slug)).sort((a, b) => b.at - a.at).slice(0, 60), notifs = notifsOf(orders);
-  res.json({ email: req.cust.email, name: d.name || "", phone: d.phone || "", addresses: d.addresses || [], wishlist: d.wishlist || [], orders, notifs, unread: notifs.filter(n => n.at > (d.notifRead || 0)).length });
+  if (c.exists && Date.now() - (d.lastSeen || 0) > 6 * 3600e3) await sub(req, "customers").doc(req.cust.email).update({ lastSeen: Date.now() }); // "last active": written at most once every 6 hours per customer
+  res.json({ email: req.cust.email, name: d.name || "", phone: d.phone || "", addresses: d.addresses || [], wishlist: d.wishlist || [], notify: d.notify || {}, orders, notifs, unread: notifs.filter(n => n.at > (d.notifRead || 0)).length });
 }));
 const cupd = async (req, patch) => { const r = sub(req, "customers").doc(req.cust.email); if (!(await r.get()).exists) await r.set({ email: req.cust.email, name: "", phone: "", addresses: [], wishlist: [], notifRead: 0, createdAt: stamp() }); await r.update(patch); };
 app.put(cm + "/me", custAuth, h(async (req, res) => {
@@ -347,6 +348,29 @@ app.put(cm + "/wishlist", custAuth, h(async (req, res) => {
   const c = await sub(req, "customers").doc(req.cust.email).get(); let w = (c.exists ? (c.data().wishlist || []) : []).filter(x => x !== id);
   if (req.body.on) { if (w.length >= 100) throw new Bad("Your wishlist is full."); w.push(id); }
   await cupd(req, { wishlist: w }); res.json({ ok: true });
+}));
+// ---------- "Notify me" when an item is out of stock ----------
+// The customer taps once. We keep one request per person per product (alerts), and remember on the customer's own record
+// when they asked (notify), so the shop page can show "We'll tell you". `alertSentAt` on the product says when the requests were last sent or closed.
+const alertId = (id, email) => id + "_" + crypto.createHash("sha256").update(email).digest("hex").slice(0, 12);
+const ALERT_KEEP_DAYS = 15; // closed requests are deleted after 15 days
+const tsMs = v => v && v.toDate ? v.toDate().getTime() : Number(v) || 0;
+app.put(cm + "/notify", custAuth, rateLimit({ windowMs: 10 * 60 * 1000, limit: 60 }), h(async (req, res) => {
+  const id = String(req.body.id || ""); if (!/^[A-Za-z0-9]{1,40}$/.test(id)) throw new Bad("Bad product.");
+  const email = req.cust.email, aref = sub(req, "alerts").doc(alertId(id, email));
+  const [pd, cd] = await Promise.all([sub(req, "products").doc(id).get(), sub(req, "customers").doc(email).get()]);
+  if (!pd.exists || !pd.data().active) throw new Bad("This product is not available.");
+  const c = cd.exists ? cd.data() : {}, mine = { ...(c.notify || {}) };
+  if (req.body.on) {
+    if (sellable(pd.data()) > 0) throw new Bad("It is in stock now. You can order it.");
+    mine[id] = Date.now();
+    const keep = Object.entries(mine).sort((a, b) => b[1] - a[1]).slice(0, 50); // the last 50 requests are remembered
+    await aref.set({ product: id, pname: lname(pd.data()), email, name: c.name || "", phone: c.phone || "", status: "waiting", at: stamp() });
+    await cupd(req, { notify: Object.fromEntries(keep) });
+  } else {
+    delete mine[id]; await aref.delete(); await cupd(req, { notify: mine });
+  }
+  res.json({ ok: true });
 }));
 app.post(cm + "/read", custAuth, h(async (req, res) => { await cupd(req, { notifRead: Date.now() }); res.json({ ok: true }); }));
 app.post(cm + "/reviews", custAuth, h(async (req, res) => {
@@ -394,7 +418,7 @@ const ownerOnly = (req, res, next) => req.who.role === "owner" ? next() : res.st
 app.get(m + "/customers", auth, ownerOnly, h(async (req, res) => {
   const [cs, os] = await Promise.all([sub(req, "customers").get(), sub(req, "orders").get()]), by = new Map();
   os.docs.forEach(d => { const o = d.data(), e = String(o.email || "").toLowerCase(); if (!e || o.status === "Cancelled") return; const c = by.get(e) || { orders: 0, value: 0, paid: 0 }; c.orders++; c.value += o.total || 0; c.paid += o.paid || 0; by.set(e, c); });
-  const list = cs.docs.map(d => { const c = d.data(), t = by.get(d.id) || { orders: 0, value: 0, paid: 0 }; return { email: c.email || d.id, name: c.name || "", orders: t.orders, value: t.value, paid: Math.min(t.paid, t.value), since: c.createdAt && c.createdAt.toDate ? c.createdAt.toDate().getTime() : 0 }; });
+  const list = cs.docs.map(d => { const c = d.data(), t = by.get(d.id) || { orders: 0, value: 0, paid: 0 }; return { email: c.email || d.id, name: c.name || "", orders: t.orders, value: t.value, paid: Math.min(t.paid, t.value), since: c.createdAt && c.createdAt.toDate ? c.createdAt.toDate().getTime() : 0, last: c.lastSeen || 0 }; });
   list.sort((a, b) => b.value - a.value || b.since - a.since);
   res.json(list);
 }));
@@ -1041,6 +1065,44 @@ app.post(m + "/purchase-drafts", auth, ownerOnly, h(async (req, res) => {
 }));
 
 // ----- brands: a list to pick from when editing a product (optional on every product) -----
+// ----- owner: "Stock needed" (people waiting for items that are out of stock) -----
+async function alertsOf(req) { // everything, after clearing closed requests older than 15 days
+  const all = await sub(req, "alerts").get(), cut = Date.now() - ALERT_KEEP_DAYS * 864e5;
+  const old = all.docs.filter(d => d.data().status === "done" && (d.data().doneAt || 0) < cut);
+  if (old.length) { const b = db.batch(); old.slice(0, 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+  return all.docs.filter(d => !old.includes(d));
+}
+app.get(m + "/alerts", auth, ownerOnly, h(async (req, res) => {
+  const docs = await alertsOf(req), by = {};
+  docs.forEach(d => { const x = d.data(); (by[x.product] = by[x.product] || []).push({ id: d.id, ...x, atMs: tsMs(x.at) }); });
+  const ids = Object.keys(by), pds = await Promise.all(ids.map(id => sub(req, "products").doc(id).get())), now = Date.now();
+  const waiting = [], archive = [];
+  ids.forEach((id, i) => {
+    const list = by[id], p = pds[i], d = p.exists ? p.data() : null, open = list.filter(x => x.status !== "done"), done = list.filter(x => x.status === "done");
+    const name = d ? lname(d) : list[0].pname || "Removed product", photo = d && (d.photos || [])[0] ? `/api/photo/${req.params.slug}/${d.photos[0]}` : "";
+    if (open.length) {
+      const wait = open.filter(x => x.status === "waiting"), since = Math.min(...(wait.length ? wait : open).map(x => x.atMs));
+      waiting.push({ product: id, name, photo, gone: !d, inStock: !!d && sellable(d) > 0, qty: d && d.qty != null ? sellable(d) : null, since, waiting: wait.length, sent: open.length - wait.length,
+        people: open.sort((a, b) => a.atMs - b.atMs).map(x => ({ id: x.id, name: x.name || "", email: x.email, phone: x.phone || "", at: x.atMs, sent: x.status === "sent" })) });
+    }
+    if (done.length) { const at = Math.max(...done.map(x => x.doneAt || 0)); archive.push({ product: id, name, photo, count: done.length, doneAt: at, daysLeft: Math.max(0, Math.ceil((at + ALERT_KEEP_DAYS * 864e5 - now) / 864e5)) }); }
+  });
+  waiting.sort((a, b) => (b.inStock - a.inStock) || a.since - b.since); archive.sort((a, b) => b.doneAt - a.doneAt);
+  res.json({ waiting, archive, keepDays: ALERT_KEEP_DAYS });
+}));
+app.post(m + "/alerts/:product/told", auth, ownerOnly, h(async (req, res) => { // the owner messaged this person on WhatsApp: mark them as told
+  const id = String(req.params.product), aid = String(req.body.id || "");
+  if (!aid.startsWith(id + "_")) throw new Bad("Bad request.");
+  const r = sub(req, "alerts").doc(aid), d = await r.get();
+  if (d.exists && d.data().status === "waiting") await r.update({ status: "sent", sentAt: Date.now() });
+  res.json({ ok: true });
+}));
+app.post(m + "/alerts/:product/done", auth, ownerOnly, h(async (req, res) => {
+  const id = String(req.params.product), docs = (await sub(req, "alerts").where("product", "==", id).get()).docs.filter(d => d.data().status !== "done");
+  if (docs.length) { const b = db.batch(); docs.slice(0, 400).forEach(d => b.update(d.ref, { status: "done", doneAt: Date.now() })); await b.commit(); }
+  const pr = sub(req, "products").doc(id); if ((await pr.get()).exists) await pr.update({ alertSentAt: Date.now() });
+  res.json({ ok: true, n: docs.length });
+}));
 app.get(m + "/brands", auth, h(async (req, res) => {
   const s = await sub(req, "brands").get();
   res.json(s.docs.map(d => d.data().name).filter(Boolean).sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })));
@@ -1390,9 +1452,16 @@ app.get("/api/export/:slug/invoices.pdf", h(async (req, res) => {
 }));
 
 // ---------- move the whole shop to another copy of this app (Firebase -> Cloudflare) ----------
-const MOVE = ["products", "photos", "brands", "tags", "suppliers", "purchases", "orders", "customers", "reviews", "drafts", "trash", "users", "stats"];
+const MOVE = ["products", "photos", "brands", "tags", "suppliers", "purchases", "orders", "customers", "reviews", "drafts", "trash", "users", "stats", "stockLog"];
 const packV = v => v == null ? v : v && typeof v.toMillis === "function" ? { __ts: v.toMillis() } : Buffer.isBuffer(v) || v instanceof Uint8Array ? { __b: Buffer.from(v).toString("base64") } : Array.isArray(v) ? v.map(packV) : typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, packV(x)])) : v;
 const unpackV = v => v == null ? v : Array.isArray(v) ? v.map(unpackV) : typeof v === "object" ? (v.__ts !== undefined ? admin.firestore.Timestamp.fromMillis(v.__ts) : v.__b !== undefined ? Buffer.from(v.__b, "base64") : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unpackV(x)]))) : v;
+app.get(m + "/move-out", auth, ownerOnly, h(async (req, res) => { // one page of the shop at a time (used by Backup)
+  const c = String(req.query.c || "");
+  if (c === "store") { const d = (await store(req.params.slug).get()).data() || {}; delete d.adminKey; return res.json({ docs: [{ id: "store", data: packV(d) }], next: "" }); }
+  if (!MOVE.includes(c)) throw new Bad("Unknown part of the shop.");
+  const n = c === "photos" ? 4 : 100; let q = sub(req, c).orderBy("__name__"); if (req.query.after) q = q.where("__name__", ">", String(req.query.after));
+  const snap = await q.limit(n).get(); res.json({ docs: snap.docs.map(d => ({ id: d.id, data: packV(d.data()) })), next: snap.docs.length === n ? snap.docs[n - 1].id : "" });
+}));
 app.post(m + "/move-in", auth, ownerOnly, h(async (req, res) => {
   const c = String(req.body.c || ""), docs = Array.isArray(req.body.docs) ? req.body.docs : [];
   if (c === "store") { const d = unpackV(docs[0] ? docs[0].data : {}); const sr = store(req.params.slug); if ((await sr.get()).exists) await sr.update(d); else await sr.set(d); return res.json({ ok: true, n: 1 }); }
