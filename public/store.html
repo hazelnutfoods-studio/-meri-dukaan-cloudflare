@@ -21,7 +21,7 @@ button{cursor:pointer}a{color:inherit}
 .sq i{position:absolute;right:6px;top:6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ye);color:var(--ink);font:800 11px/18px Nunito;font-style:normal;text-align:center;border:2px solid #fff;line-height:14px}
 .logo{width:46px;height:46px;border-radius:15px;background:var(--pu);color:var(--ye);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;flex:none}
 .sb{margin:2px 20px 0;display:flex;gap:10px}.sb .in{flex:1;min-width:0;height:52px;border-radius:16px;background:#fff;border:1.5px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--mute);cursor:text}
-.sb input{flex:1;min-width:0;border:none;background:transparent;font-size:15px;font-weight:600;color:var(--ink);outline:none;margin:0;padding:0}
+.sb input{flex:1;min-width:0;border:none;background:transparent;font-size:16px;font-weight:600;color:var(--ink);outline:none;margin:0;padding:0}
 .fb{width:52px;height:52px;padding:0;border:none;border-radius:16px;background:var(--pu);color:#fff;display:flex;align-items:center;justify-content:center}
 .bnr{margin:16px 20px 0}.bnr .bt{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:26px;-webkit-overflow-scrolling:touch}.bnr .bt::-webkit-scrollbar{display:none}
 .bnr .bs{flex:none;width:100%;scroll-snap-align:center;position:relative;aspect-ratio:1050/588;background:#4B2A85}.bnr .bs img{width:100%;height:100%;object-fit:cover;display:block}
@@ -41,7 +41,7 @@ button{cursor:pointer}a{color:inherit}
 .pc{position:relative;border-radius:20px;background:#fff;border:1px solid var(--line);padding:10px;cursor:pointer;display:flex;flex-direction:column}
 .pc .pim{position:relative;height:116px;border-radius:14px;background:var(--lav);display:flex;align-items:center;justify-content:center;font-size:2.4rem;overflow:hidden}.grid .pc .pim{height:128px}.pc .pim.b{background:var(--ye2)}.pc .pim img{width:96px;height:96px;object-fit:contain}.grid .pc .pim img{width:108px;height:108px}
 .pc .bg{position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:999px;background:var(--ye);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.04em}
-.pc .hr{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--mute);border:none;padding:0}.pc .hr.on{color:var(--red)}
+.pc .hr{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--mute);border:none;padding:0}.pc .hr.on{color:var(--red)}.pc .hr::after{content:"";position:absolute;inset:-5px}
 .pc .br{min-height:1.4em;margin-top:10px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc .nm{margin-top:2px;min-height:36px;font-size:15px;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pc .sbl{margin-top:2px;font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
@@ -103,6 +103,7 @@ button{cursor:pointer}a{color:inherit}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(170px + env(safe-area-inset-bottom,0px));margin:0 auto;max-width:420px;background:var(--ink);color:#fff;padding:12px 14px;border-radius:14px;text-align:center;font-weight:700;z-index:99}
 .otp{position:relative;margin:24px 20px 0}.otp .bx6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.otp .bx6 div{height:58px;border-radius:14px;background:#fff;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800}.otp .bx6 div.cur{border:2px solid var(--pu)}
 .otp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;margin:0;border:0}
+.ll{position:relative}.ll::after{content:"";position:absolute;inset:-14px -8px}
 .lk{color:var(--pu);font-weight:800;text-decoration:none;background:none;border:none;padding:0;font-size:inherit}
 :focus-visible{outline:3px solid var(--dash);outline-offset:2px}
 .olab{margin-top:20px;font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--mute)}
@@ -121,7 +122,7 @@ button{cursor:pointer}a{color:inherit}
 </style>
 </head>
 <body>
-<div id="app"></div>
+<main id="app"></main>
 <script>
 const CFG = window.__CFG || (() => { // remembered from last time so the page opens at once; checked again in the background
   try { const c = JSON.parse(localStorage.getItem("cfg") || "null"); if (c && c.slug) { fetch("/api/config").then(r => r.json()).then(j => { if (j.slug && j.slug !== c.slug) { localStorage.setItem("cfg", JSON.stringify(j)); location.reload(); } }).catch(() => {}); return c; } } catch (e) {}
@@ -151,6 +152,7 @@ const P = {
 const ic = (n, z = 20, sw = 2) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const heartFill = (z = 18) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${P.heart}</svg>`;
 
+let failNet = false;
 let shop = { tags: [], products: [], reviews: [] }, loaded = false, failed = false;
 let cart = {}; try { cart = JSON.parse(LS.get("cart") || "{}") || {}; } catch (e) { cart = {}; }
 let token = LS.get("tok") || "", me = null, stack = [], view = ["home"], tag = "", q = "", ofil = "All", pay = "Cash", gi = { name: "", phone: "", address: "", email: "", note: "" }, addrId = "", form = null, otp = { email: "", sent: false, at: 0 }, placed = null, msg = "", busy = false, pimg = 0, pq = 1, keepSearch = false, failMsg = "";
@@ -163,7 +165,7 @@ async function api(path, method, body) {
   if (!r.ok) throw new Error(j.error || "Something went wrong. Please try again.");
   return j;
 }
-async function loadShop() { try { shop = await api(""); document.title = shop.name; loaded = true; failed = false; } catch (e) { failed = true; failMsg = e.message || ""; } render(); }
+async function loadShop() { try { shop = await api(""); document.title = shop.name; loaded = true; failed = false; } catch (e) { failed = true; failMsg = e.message || ""; failNet = e instanceof TypeError || /Something went wrong/.test(failMsg); } render(); }
 async function loadMe() { if (!token) return; try { me = await api("/c/me"); } catch (e) { me = null; } render(); }
 function toast(t) { let n = $("toast"); if (!n) { n = document.createElement("div"); n.id = "toast"; n.className = "toast"; n.setAttribute("role", "status"); document.body.appendChild(n); } n.textContent = t; n.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => n.style.display = "none", 3200); }
 
@@ -343,13 +345,13 @@ function checkout() {
   const fld = (k, l, ico, type) => `<div class="fld"><label for="g_${k}">${l}</label><div class="bx">${ic(ico)}<input id="g_${k}" type="${type || "text"}" value="${esc(gi[k])}" oninput="gi.${k}=this.value"></div></div>`;
   const addrBox = token && saved.length
     ? `<div class="sh" style="margin-top:20px"><h2>Delivery address</h2><a role="button" tabindex="0" onclick="editAddr('')">Add new</a></div>` + saved.map(x => `<button class="ad ${a && a.id === x.id ? "on" : ""}" onclick="addrId='${x.id}';render()"><span class="rad">${a && a.id === x.id ? ic("check", 14, 3.2) : ""}</span><span style="flex:1;min-width:0"><b style="font-size:16px;font-weight:800">${esc(x.tag)}</b>${x.def ? ' <span class="pill">Default</span>' : ""}<span style="display:block;margin-top:2px;font-size:14px;font-weight:700">${esc(x.name)} · ${esc(x.phone)}</span><span style="display:block;margin-top:2px;font-size:14px;line-height:1.4;color:var(--mute);font-weight:500">${addrLine(x)}</span></span></button>`).join("")
-    : `<div class="sh" style="margin-top:20px"><h2>Delivery details</h2></div><div style="margin:0 20px">${fld("name", "Full name", "user")}${fld("phone", "Mobile number", "call", "tel")}<div class="fld"><label for="g_address">Full delivery address</label><div class="bx">${ic("pin")}<textarea id="g_address" oninput="gi.address=this.value">${esc(gi.address)}</textarea></div></div>${token ? "" : fld("email", "Email (optional, for order updates)", "mail", "email")}${token ? "" : `<p style="margin:10px 0 0;font-size:13px;color:var(--mute);font-weight:600">Have an account? <button class="lk" onclick="go('login')">Log in</button> to use saved addresses and track orders.</p>`}</div>`;
+    : `<div class="sh" style="margin-top:20px"><h2>Delivery details</h2></div><div style="margin:0 20px">${fld("name", "Full name", "user")}${fld("phone", "Mobile number", "call", "tel")}<div class="fld"><label for="g_address">Full delivery address</label><div class="bx">${ic("pin")}<textarea id="g_address" oninput="gi.address=this.value">${esc(gi.address)}</textarea></div></div>${token ? "" : fld("email", "Email (optional, for order updates)", "mail", "email")}${token ? "" : `<p style="margin:10px 0 0;font-size:13px;color:var(--mute);font-weight:600">Have an account? <button class="lk ll" onclick="go('login')">Log in</button> to use saved addresses and track orders.</p>`}</div>`;
   return hdr("Checkout") + addrBox
     + `<div class="sh" style="margin-top:22px"><h2>Payment method</h2></div>
     <button class="pay ${pay == "Cash" ? "on" : ""}" onclick="pay='Cash';render()"><span class="ib">${ic("cash", 22)}</span><span class="tx"><b>Cash</b><small>Pay cash when your order arrives</small></span><span class="rad">${pay == "Cash" ? ic("check", 14, 3.2) : ""}</span></button>
     ${shop.hasUpi ? `<button class="pay ${pay == "UPI" ? "on" : ""}" onclick="pay='UPI';render()"><span class="ib">${ic("phone", 22)}</span><span class="tx"><b>UPI</b><small>Pay by Google Pay, PhonePe or Paytm</small></span><span class="rad">${pay == "UPI" ? ic("check", 14, 3.2) : ""}</span></button>` : ""}
     <div class="card" style="margin-top:14px;padding:16px"><div style="display:flex;align-items:center;gap:10px;color:var(--pu)">${ic("box", 22)}<div style="font-size:15px;font-weight:700;color:var(--ink)">Order summary</div></div>
-      ${Object.keys(cart).filter(id => find(id)).map(id => `<div style="margin-top:8px;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);font-weight:600"><span>${esc(label(find(id)))} ×${cart[id]}</span><span style="color:var(--ink);font-weight:800">₹${find(id).price * cart[id]}</span></div>`).join("")}
+      ${Object.keys(cart).filter(id => find(id)).map(id => `<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);font-weight:600"><span>${esc(label(find(id)))} ×${cart[id]}</span><span style="color:var(--ink);font-weight:800">₹${find(id).price * cart[id]}</span></div>${monthYear(find(id).exp) ? `<div style="font-size:13px;color:var(--mute);font-weight:600;margin-top:2px">Expiry: ${monthYear(find(id).exp)}</div>` : ""}</div>`).join("")}
       <div class="fld" style="margin-top:12px"><label for="g_note">Note for the shop (optional)</label><div class="bx">${ic("edit")}<input id="g_note" value="${esc(gi.note)}" maxlength="200" oninput="gi.note=this.value" placeholder="e.g. gift wrap, call before arriving"></div></div>${NOTE_TXT}</div>
     <p class="err" role="alert">${esc(msg)}</p>
     <div class="bar"><div><div class="tt"><small>Total</small><b>₹${cartTotal()}</b></div><button class="pbtn" ${busy ? "disabled" : ""} onclick="placeOrder()">Place order ${arrow}</button></div></div>`;
@@ -507,7 +509,7 @@ const ACCT = ["account", "profile", "addresses", "orders", "track", "wishlist", 
 const NOBAR = ["product", "checkout", "cart", "profile", "search", "login"];
 function render() {
   const app = $("app"); if (!app) return;
-  if (failed) { app.innerHTML = '<p class="empty">' + esc(/free usage limit/.test(failMsg) ? failMsg : "Store not found.") + '</p>'; return; }
+  if (failed) { app.innerHTML = failNet ? '<div class="empty"><p style="margin:0 0 6px">Can\u2019t connect right now.</p><p style="margin:0 0 18px;font-weight:400">Please check your internet and try again.</p><button class="pbtn" onclick="location.reload()">Try again</button></div>' : '<p class="empty">' + esc(/free usage limit/.test(failMsg) ? failMsg : "Store not found.") + '</p>'; return; }
   if (!loaded) { app.innerHTML = '<p class="empty">Loading…</p>'; return; }
   const v = view[0], ae = document.activeElement, focus = ae && ae.id, pos = ae && ae.selectionStart, n = cartCount();
   const fixedBar = ["product", "checkout", "cart", "profile"].includes(v) || (v === "addresses" && form) || (v === "login" && !otp.sent && false);
@@ -521,6 +523,9 @@ function render() {
   if (v === "login" && otp.sent) { const c = $("code"); if (c && !c.dataset.f) { c.dataset.f = 1; c.focus(); } tick(); }
 }
 loadShop(); loadMe();
+
+// keyboard: Enter or Space presses any link that acts like a button
+document.addEventListener("keydown", e => { const t = e.target; if ((e.key === "Enter" || e.key === " ") && t && t.getAttribute && t.getAttribute("role") === "button" && t.tagName !== "BUTTON") { e.preventDefault(); t.click(); } });
 </script>
 </body>
 </html>
