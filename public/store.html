@@ -120,43 +120,6 @@ button{cursor:pointer}a{color:inherit}
 .sb .clr{border:none;background:var(--lav);color:var(--pu);width:28px;height:28px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
 .chips button svg{vertical-align:-3px}
 
-/* ===== desktop layout (wide screens only; phones and tablets keep the phone layout) ===== */
-.nbrand{display:none}
-@media(min-width:1024px){
- #app{max-width:1240px;padding:76px 12px 60px}#app.nb{padding-bottom:150px}
- #app:is([data-v=cart],[data-v=checkout],[data-v=placed],[data-v=login],[data-v=account],[data-v=profile],[data-v=addresses],[data-v=orders],[data-v=track],[data-v=review],[data-v=notifs],[data-v=support]){max-width:780px}
- .nav{top:0;bottom:auto;height:68px;padding:0;border-top:0;border-bottom:1px solid var(--line)}
- .nav div{max-width:1240px;height:68px;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 24px;text-align:left}
- .nbrand{display:block;margin-right:auto;font-size:20px;font-weight:800;color:var(--pu)}
- .nav button{flex-direction:row;gap:8px;height:44px;padding:0 16px;border-radius:14px;font-size:15px}.nav button.on{background:var(--lav)}
- .nav button span{width:auto;height:auto;background:none!important}.nav i{right:-12px;top:-9px}
- .bar{bottom:0}.bar>div{max-width:780px}
- .wa{right:24px;bottom:24px}.toast{bottom:100px}
- .tb{top:68px}
- .sb{max-width:720px}
- .bnr{max-width:1000px;margin-left:auto;margin-right:auto}
- .bnr:has(.bs:nth-child(2)){max-width:none}
- .bnr:has(.bs:nth-child(2)) .bt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;overflow:visible;border-radius:0}
- .bnr:has(.bs:nth-child(2)) .bs{border-radius:26px;overflow:hidden}.bnr:has(.bs:nth-child(2)) .dots{display:none}
- .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;overflow:visible;-webkit-mask-image:none;mask-image:none;margin-top:12px}
- .row>.pc{width:auto}.row>.pc:nth-child(n+6){display:none}
- .row>.rev{width:auto}.row:has(>.rev){grid-template-columns:repeat(3,minmax(0,1fr))}
- .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}.grid .pc .pim{height:170px}.pc .pim{height:150px}
- .cats4{grid-template-columns:repeat(8,minmax(0,1fr))}.cat2{grid-template-columns:repeat(4,minmax(0,1fr))}
- .chips{flex-wrap:wrap;overflow:visible}
- .sh h2{font-size:22px}
- #app[data-v=product]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start;padding-left:32px;padding-right:32px}
- #app[data-v=product] .hero{height:min(620px,calc(100vh - 180px));border-radius:28px;position:sticky;top:92px;margin-top:20px}
- #app[data-v=product] .sheet{margin-top:0;border-radius:0;background:none;padding:24px 0 0}
- #app[data-v=product] .bar>div{max-width:1240px;padding-left:44px;padding-right:44px;justify-content:flex-end}
- #app[data-v=product] .bar .pbtn,#app[data-v=product] .bar .gbtn{flex:0 1 360px}
- .tb{left:50%;right:auto;transform:translateX(-50%);width:min(1240px,100vw);max-width:none;margin:0;padding:24px calc(min(1240px,100vw)/2 + 24px) 0 44px}
-}
-@media(min-width:1400px){
- #app{max-width:1360px}.tb,.nav div{max-width:1360px}.tb{width:min(1360px,100vw);padding-right:calc(min(1360px,100vw)/2 + 24px)}
- .row{grid-template-columns:repeat(6,minmax(0,1fr))}.row>.pc:nth-child(n+6){display:flex}.row>.pc:nth-child(n+7){display:none}
- .cats4{grid-template-columns:repeat(8,minmax(0,1fr))}
-}
 </style>
 </head>
 <body>
@@ -567,15 +530,14 @@ function render() {
   const fixedBar = ["product", "checkout", "cart", "profile"].includes(v) || (v === "addresses" && form) || (v === "login" && !otp.sent && false);
   const tabs = ["product", "checkout", "search", "profile"].includes(v) || (v === "addresses" && form) || (v === "cart" && n && false);
   const hide = ["product", "checkout", "profile"].includes(v) || (v === "addresses" && form) || (v === "cart" && n > 0);
-  app.className = hide ? "nb" : ""; app.dataset.v = v; // hide = this page has its own action bar; the main footer bar now stays on every page
-  app.innerHTML = (SCREENS[v] || home)() + `<nav class="nav" aria-label="Main"><div><b class="nbrand">${esc(shop.name)}</b>${TABS.map(([k, i, l]) => `<button class="${v === k || (k === "account" && ACCT.includes(v)) || (k === "home" && v === "section") ? "on" : ""}" onclick="root('${k}')"><span>${ic(i, 22)}${k === "cart" && n ? `<i>${n}</i>` : ""}</span>${l}</button>`).join("")}</div></nav>`
+  app.className = hide ? "nb" : ""; // hide = this page has its own action bar; the main footer bar now stays on every page
+  app.innerHTML = (SCREENS[v] || home)() + `<nav class="nav" aria-label="Main"><div>${TABS.map(([k, i, l]) => `<button class="${v === k || (k === "account" && ACCT.includes(v)) || (k === "home" && v === "section") ? "on" : ""}" onclick="root('${k}')"><span>${ic(i, 22)}${k === "cart" && n ? `<i>${n}</i>` : ""}</span>${l}</button>`).join("")}</div></nav>`
     + (shop.wa && !hide && !["login", "search", "placed"].includes(v) ? `<a class="wa" href="https://wa.me/${shop.wa}" target="_blank" rel="noopener" aria-label="Chat with the shop on WhatsApp">${WA}</a>` : "");
   if (v === "search") { drawHits(); const i = $("qi"); if (i && !keepSearch) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   else if (focus && $(focus) && $(focus).focus && !(v === "login" && otp.sent)) { $(focus).focus(); try { $(focus).setSelectionRange(pos, pos); } catch (e) {} }
   if (v === "login" && otp.sent) { const c = $("code"); if (c && !c.dataset.f) { c.dataset.f = 1; c.focus(); } tick(); }
 }
 loadShop(); loadMe();
-try { matchMedia("(min-width:1024px)").addEventListener("change", () => { if (loaded) render(); }); } catch (e) {}
 
 // keyboard: Enter or Space presses any link that acts like a button
 document.addEventListener("keydown", e => { const t = e.target; if ((e.key === "Enter" || e.key === " ") && t && t.getAttribute && t.getAttribute("role") === "button" && t.tagName !== "BUTTON") { e.preventDefault(); t.click(); } });
