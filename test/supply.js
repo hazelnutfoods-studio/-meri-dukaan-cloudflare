@@ -1,0 +1,22 @@
+process.env.STORE_SLUG="asha"; process.env.STORE_NAME="Asha"; process.env.ADMIN_PASSWORD="pw-owner-1"; process.env.SESSION_SECRET="s";
+const { DB } = require("./fake.js"); const app = require("../src/server.js"); const assert = require("assert");
+const srv = app.listen(0, async () => {
+  const U = "http://127.0.0.1:" + srv.address().port, M = "/api/manage/asha";
+  const call = async (p, m = "GET", b, hd = { "x-key": "pw-owner-1" }) => { const r = await fetch(U + p, { method: m, headers: { "Content-Type": "application/json", ...hd }, body: b ? JSON.stringify(b) : undefined }); return { s: r.status, j: await r.json().catch(() => ({})) }; };
+  const ok = (c, m) => { assert(c, m); console.log("ok -", m); };
+  await call("/api/config");
+  const a = await call(M + "/products", "POST", { name: "Dark Bar", cost: 1200, price: 1504, qty: 5, expiry: "2027-08-31", supplier: "SECRET-SUPPLIER" }); ok(a.s == 200, "product made");
+  await call(M + "/products/" + a.j.id + "/photos", "POST", { data: require("fs").readFileSync(__dirname + "/p.jpg.b64", "utf8").trim() });
+  const K = "k".repeat(30), get = k => call("/api/supply/products", "GET", null, k ? { "x-supply-key": k } : {});
+  ok((await get(K)).s == 404, "off until the secret is set");
+  process.env.SUPPLY_KEY = K;
+  ok((await get()).s == 404 && (await get("wrong")).s == 404, "no key / wrong key refused");
+  const snap = () => JSON.stringify([...DB.entries()]), before = snap();
+  const r = await get(K), p = r.j.products[0];
+  ok(r.s == 200 && p.buyPrice == 1200 && p.sellPrice == 1504 && p.qty == 5 && p.expiry == "2027-08-31", "details come across");
+  ok((await fetch(U + p.photos[0])).status == 200, "photo link opens");
+  ok(snap() === before, "nothing was written to the shop");
+  ok(!JSON.stringify(r.j).includes("SECRET-SUPPLIER"), "supplier name is not shared");
+  ok((await call("/api/supply/products", "POST", {}, { "x-supply-key": K })).s == 404, "cannot send changes");
+  process.exit(0);
+});

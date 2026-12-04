@@ -1473,5 +1473,6 @@ app.post(m + "/move-in", auth, ownerOnly, h(async (req, res) => {
 // ---------- pages ----------
 // (served by worker.mjs: "/" and "/s/:slug" show the shop, "/manage" the owner app, "/invoice/..." the invoice page)
 
+require("./supply")(app, { db, oneStore, h, same, batchesOf, nextExpiry, sellable });
 module.exports = app; // Vercel uses this export
 if (require.main === module) app.listen(process.env.PORT || 3000, () => console.log("Meri Dukaan is running")); // for running on your own computer

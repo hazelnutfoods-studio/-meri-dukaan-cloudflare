@@ -119,6 +119,44 @@ button{cursor:pointer}a{color:inherit}
 .lk.bl{font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--pu);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:2px;min-height:32px}.drows .lk.bl{text-decoration:none}
 .sb .clr{border:none;background:var(--lav);color:var(--pu);width:28px;height:28px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;flex:none}
 .chips button svg{vertical-align:-3px}
+
+/* ===== desktop layout (wide screens only; phones and tablets keep the phone layout) ===== */
+.nbrand{display:none}
+@media(min-width:1024px){
+ #app{max-width:1240px;padding:76px 12px 60px}#app.nb{padding-bottom:150px}
+ #app:is([data-v=cart],[data-v=checkout],[data-v=placed],[data-v=login],[data-v=account],[data-v=profile],[data-v=addresses],[data-v=orders],[data-v=track],[data-v=review],[data-v=notifs],[data-v=support]){max-width:780px}
+ .nav{top:0;bottom:auto;height:68px;padding:0;border-top:0;border-bottom:1px solid var(--line)}
+ .nav div{max-width:1240px;height:68px;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 24px;text-align:left}
+ .nbrand{display:block;margin-right:auto;font-size:20px;font-weight:800;color:var(--pu)}
+ .nav button{flex-direction:row;gap:8px;height:44px;padding:0 16px;border-radius:14px;font-size:15px}.nav button.on{background:var(--lav)}
+ .nav button span{width:auto;height:auto;background:none!important}.nav i{right:-12px;top:-9px}
+ .bar{bottom:0}.bar>div{max-width:780px}
+ .wa{right:24px;bottom:24px}.toast{bottom:100px}
+ .tb{top:68px}
+ .sb{max-width:720px}
+ .bnr{max-width:1000px;margin-left:auto;margin-right:auto}
+ .bnr:has(.bs:nth-child(2)){max-width:none}
+ .bnr:has(.bs:nth-child(2)) .bt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;overflow:visible;border-radius:0}
+ .bnr:has(.bs:nth-child(2)) .bs{border-radius:26px;overflow:hidden}.bnr:has(.bs:nth-child(2)) .dots{display:none}
+ .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;overflow:visible;-webkit-mask-image:none;mask-image:none;margin-top:12px}
+ .row>.pc{width:auto}.row>.pc:nth-child(n+6){display:none}
+ .row>.rev{width:auto}.row:has(>.rev){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}.grid .pc .pim{height:170px}.pc .pim{height:150px}
+ .cats4{grid-template-columns:repeat(8,minmax(0,1fr))}.cat2{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .chips{flex-wrap:wrap;overflow:visible}
+ .sh h2{font-size:22px}
+ #app[data-v=product]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start;padding-left:32px;padding-right:32px}
+ #app[data-v=product] .hero{height:min(620px,calc(100vh - 180px));border-radius:28px;position:sticky;top:92px;margin-top:20px}
+ #app[data-v=product] .sheet{margin-top:0;border-radius:0;background:none;padding:24px 0 0}
+ #app[data-v=product] .bar>div{max-width:1240px;padding-left:44px;padding-right:44px;justify-content:flex-end}
+ #app[data-v=product] .bar .pbtn,#app[data-v=product] .bar .gbtn{flex:0 1 360px}
+ .tb{left:50%;right:auto;transform:translateX(-50%);width:min(1240px,100vw);max-width:none;margin:0;padding:24px calc(min(1240px,100vw)/2 + 24px) 0 44px}
+}
+@media(min-width:1400px){
+ #app{max-width:1360px}.tb,.nav div{max-width:1360px}.tb{width:min(1360px,100vw);padding-right:calc(min(1360px,100vw)/2 + 24px)}
+ .row{grid-template-columns:repeat(6,minmax(0,1fr))}.row>.pc:nth-child(n+6){display:flex}.row>.pc:nth-child(n+7){display:none}
+ .cats4{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -263,12 +301,26 @@ function home() {
     <div class="sb"><label class="in">${ic("search")}<input type="search" aria-label="Search" placeholder="Search products…" onfocus="this.blur();go('search')"></label><button class="fb" aria-label="Search and filter" onclick="go('search')">${ic("sliders")}</button></div>
     ${(shop.banners || []).length ? bannerHtml() : `<div class="ban"><div class="c1"></div><div class="c2"></div><div class="im">${hero ? `<img src="${esc(hero.photos[0])}" alt="">` : ic("bar", 56)}</div><div class="tx"><span class="pill y">NEW IN</span><h2>Indulge in<br>pure bliss</h2><div class="sub">Fresh from ${esc(shop.name)}</div><button class="ybtn" onclick="tag='';root('cats')">Shop now</button></div></div>`}
     ${shop.tags.length ? sec("Shop by category", `<div class="cats4">${shop.tags.slice(0, 8).map(t => `<button data-t="${esc(t)}" onclick="tag=this.dataset.t;root('cats')"><div class="i">${(shop.tagPics || {})[t] ? `<img src="${esc(shop.tagPics[t])}" alt="">` : ic("bar", 30)}</div><span>${esc(t).replace(/\//g, "/<wbr>")}</span></button>`).join("")}</div>`, "root('cats')") : ""}
-    ${sec("Offers &amp; discounts", offers.length ? rowOf(groups(offers), p => pct(p) + "% OFF") : "", "tag='';root('cats')", "View all")}
-    ${sec("New arrivals", newer.length ? rowOf(groups(newer), "NEW") : "", "tag='';root('cats')", "View all")}
-    ${sec("Bestsellers", best.length ? `<div class="grid" style="margin-top:6px">${groups(best).map(p => card(p, "BESTSELLER", 1)).join("")}</div>` : "", "tag='';root('cats')")}
-    ${sec("Featured", feat.length ? rowOf(groups(feat), "FEATURED") : "")}
+    ${sec("Offers &amp; discounts", offers.length ? rowOf(groups(offers), p => pct(p) + "% OFF") : "", "go('section','offers',1)")}
+    ${sec("New arrivals", newer.length ? rowOf(groups(newer), "NEW") : "", "go('section','new',1)")}
+    ${sec("Bestsellers", best.length ? `<div class="grid" style="margin-top:6px">${groups(best).map(p => card(p, "BESTSELLER", 1)).join("")}</div>` : "", "go('section','best',1)")}
+    ${sec("Featured", feat.length ? rowOf(groups(feat), "FEATURED") : "", "go('section','featured',1)")}
     ${shop.reviews.length ? sec(`Customer reviews${shop.rating ? ` · <span class="st">★</span> ${shop.rating.avg}` : ""}`, `<div class="row">${shop.reviews.map(r => `<div class="rev"><div class="st">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</div><p style="margin:6px 0">${esc(r.text) || "Loved it!"}</p><b>${esc(r.name)}</b></div>`).join("")}</div>`) : ""}
     ${ps.length ? "" : '<p class="empty">No products yet. Please check back soon.</p>'}`;
+}
+// "See all" pages: every product of that home section, then "All products" below, 30% of the shop at a time
+const SECTIONS = {
+  offers: ["Offers & discounts", () => shop.products.filter(p => pct(p) > 0).sort((a, b) => pct(b) - pct(a)), p => pct(p) + "% OFF"],
+  new: ["New arrivals", () => shop.products.filter(isNew).sort((a, b) => b.at - a.at), () => "NEW"],
+  best: ["Bestsellers", () => shop.products.filter(isBest).sort((a, b) => b.sold - a.sold || b.at - a.at), () => "BESTSELLER"],
+  featured: ["Featured", () => shop.products.filter(p => p.featured), () => "FEATURED"],
+};
+function sectionView() {
+  const [title, pick, badge] = SECTIONS[view[1]] || SECTIONS.new, top = groups(pick()), all = groups(shop.products);
+  const shown = new Set(top.map(p => p.group)), rest = all.filter(p => !shown.has(p.group)), step = Math.max(1, Math.ceil(all.length * 0.3)), n = step * (view[2] || 1);
+  const grid = (list, bf) => `<div class="grid">${list.map(p => card(p, bf ? bf(p) : "", 1)).join("")}</div>`;
+  return hdr(title, { bell: 1 }) + (top.length ? grid(top, badge) : '<p class="empty">Nothing here yet.</p>')
+    + (rest.length ? `<div class="sh"><h2>All products</h2></div>${grid(rest.slice(0, n))}${rest.length > n ? `<div style="text-align:center;margin-top:12px"><button class="lk" style="min-height:44px;padding:0 20px;font-size:15px" onclick="view[2]=(view[2]||1)+1;render()">View more</button></div>` : ""}` : "");
 }
 function cats() {
   // a category shows every product in it, each flavour or size on its own, including variants merged under a product that has the tag
@@ -503,7 +555,7 @@ function support() {
 
 // ---- drawing ----
 const WA = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.4 8.6 3.4 15.5c0 2.4.7 4.7 1.9 6.600L3.200 29l7.200-1.900c1.800 1 3.800 1.500 5.600 1.500 7 0 12.600-5.600 12.600-12.500S23 3 16 3zm6.500 17.500c-.3.800-1.600 1.500-2.200 1.600-.6.100-1.300.1-2.100-.1-.5-.2-1.100-.4-1.900-.7-3.300-1.400-5.400-4.700-5.600-4.900-.2-.2-1.300-1.700-1.300-3.200s.8-2.300 1.100-2.600c.3-.3.600-.4.800-.4h.6c.2 0 .5-.1.700.5.300.600.900 2.100 1 2.300.1.200.1.400 0 .6-.1.200-.2.400-.4.600-.2.200-.4.500-.5.600-.2.200-.3.400-.1.700.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.400 2.400 1.500.3.200.5.100.7-.1.200-.2.800-.9 1-1.200.2-.3.400-.3.700-.2.300.1 1.700.8 2 1 .3.200.5.200.6.400.1.100.1.800-.2 1.600z"/></svg>';
-const SCREENS = { brand: brandView, home, cats, search, product, cart: cartView, checkout, placed: placedView, login, account, profile, addresses, orders, track, review, wishlist, notifs, support };
+const SCREENS = { section: sectionView, brand: brandView, home, cats, search, product, cart: cartView, checkout, placed: placedView, login, account, profile, addresses, orders, track, review, wishlist, notifs, support };
 const TABS = [["home", "home", "Home"], ["cats", "grid", "Categories"], ["cart", "bag", "Cart"], ["account", "user", "Account"]];
 const ACCT = ["account", "profile", "addresses", "orders", "track", "wishlist", "notifs", "support", "login", "review"];
 const NOBAR = ["product", "checkout", "cart", "profile", "search", "login"];
@@ -515,14 +567,15 @@ function render() {
   const fixedBar = ["product", "checkout", "cart", "profile"].includes(v) || (v === "addresses" && form) || (v === "login" && !otp.sent && false);
   const tabs = ["product", "checkout", "search", "profile"].includes(v) || (v === "addresses" && form) || (v === "cart" && n && false);
   const hide = ["product", "checkout", "profile"].includes(v) || (v === "addresses" && form) || (v === "cart" && n > 0);
-  app.className = hide ? "nb" : ""; // hide = this page has its own action bar; the main footer bar now stays on every page
-  app.innerHTML = (SCREENS[v] || home)() + `<nav class="nav" aria-label="Main"><div>${TABS.map(([k, i, l]) => `<button class="${v === k || (k === "account" && ACCT.includes(v)) ? "on" : ""}" onclick="root('${k}')"><span>${ic(i, 22)}${k === "cart" && n ? `<i>${n}</i>` : ""}</span>${l}</button>`).join("")}</div></nav>`
+  app.className = hide ? "nb" : ""; app.dataset.v = v; // hide = this page has its own action bar; the main footer bar now stays on every page
+  app.innerHTML = (SCREENS[v] || home)() + `<nav class="nav" aria-label="Main"><div><b class="nbrand">${esc(shop.name)}</b>${TABS.map(([k, i, l]) => `<button class="${v === k || (k === "account" && ACCT.includes(v)) || (k === "home" && v === "section") ? "on" : ""}" onclick="root('${k}')"><span>${ic(i, 22)}${k === "cart" && n ? `<i>${n}</i>` : ""}</span>${l}</button>`).join("")}</div></nav>`
     + (shop.wa && !hide && !["login", "search", "placed"].includes(v) ? `<a class="wa" href="https://wa.me/${shop.wa}" target="_blank" rel="noopener" aria-label="Chat with the shop on WhatsApp">${WA}</a>` : "");
   if (v === "search") { drawHits(); const i = $("qi"); if (i && !keepSearch) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   else if (focus && $(focus) && $(focus).focus && !(v === "login" && otp.sent)) { $(focus).focus(); try { $(focus).setSelectionRange(pos, pos); } catch (e) {} }
   if (v === "login" && otp.sent) { const c = $("code"); if (c && !c.dataset.f) { c.dataset.f = 1; c.focus(); } tick(); }
 }
 loadShop(); loadMe();
+try { matchMedia("(min-width:1024px)").addEventListener("change", () => { if (loaded) render(); }); } catch (e) {}
 
 // keyboard: Enter or Space presses any link that acts like a button
 document.addEventListener("keydown", e => { const t = e.target; if ((e.key === "Enter" || e.key === " ") && t && t.getAttribute && t.getAttribute("role") === "button" && t.tagName !== "BUTTON") { e.preventDefault(); t.click(); } });

@@ -151,6 +151,29 @@ dialog.closing{opacity:0;transform:translateY(16px);transition:transform .2s eas
 [data-gl]>.gl{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:10px;background:var(--soft)}
 .ord-tabs[data-gl]>.gl{background:var(--ac);border-radius:12px}.mode[data-gl]>.gl{background:var(--card);box-shadow:0 2px 6px rgba(20,30,60,.1);border-radius:12px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* ===== desktop layout (wide screens only; phones and small windows are untouched) ===== */
+@media(min-width:1100px){
+ body{font-size:15.5px}
+ aside{width:250px;padding:22px 14px}.brand{font-size:1.25rem}nav button{padding:12px 14px;font-size:1rem}nav button svg.i{width:22px;height:22px}
+ .fix{left:250px}
+ main{max-width:1240px;padding:30px 40px 56px}
+ h1{font-size:1.75rem}
+ .top{margin-bottom:22px}
+ .card,.cr{padding:16px}.pr{padding:12px 14px}
+ #plist,#olist,#ivl2,#pul{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:0 16px;align-items:start}
+ .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:0 16px;align-items:start}.cgrid>p{grid-column:1/-1}#ivl2>:first-child{grid-column:1/-1}
+ #plist>:not(.pr),#olist>:not(.card),#ivl2>:not(.card):not(.pr),#pul>:not(.card){grid-column:1/-1}
+ .dcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"p a" "m a" "s r";gap:0 32px;align-items:start}
+ .d-p{grid-area:p}.d-m{grid-area:m}.d-a{grid-area:a}.d-r{grid-area:r}.d-s{grid-area:s}
+ .hero{padding:22px 24px;border-radius:24px}.hero .big{font-size:2.5rem}
+ dialog{width:min(600px,92vw)}dialog.tall{width:min(820px,92vw)}dialog.pop{width:min(520px,92vw)}
+ .login{max-width:440px}
+}
+@media(min-width:1500px){
+ main{max-width:1440px}
+ #plist,#olist,#ivl2,#pul{grid-template-columns:repeat(auto-fill,minmax(460px,1fr))}
+}
 </style>
 </head>
 <body>
@@ -574,10 +597,10 @@ function vDash() {
   return `<div class="row nw" style="justify-content:space-between;margin:0 0 14px"><h1 style="font-size:1.3rem;white-space:nowrap">Overview</h1><div class="seg" data-gl="range">${[["1", "Today"], ["30", "30 days"], ["365", "Year"]].map(([v, l]) => `<button class="${range == v ? "on" : ""}" onclick="range='${v}';draw()">${l}</button>`).join("")}</div></div>
   <div class="hero">${gw == null ? "" : `<span class="gw">${ic("trend")} ${Math.abs(gw)}%${gw < 0 ? " down" : ""}</span>`}<small>Sales revenue · ${lbl}</small><div class="big">${inr(rev)}</div>
     <div class="two"><div><small>Profit</small><b>${inr(prof)}</b></div><div><small>Collected</small><b>${inr(coll)}</b></div></div></div>
-  ${pipe}${mg}${att}${recent}
+  <div class="dcols"><div class="d-p">${pipe}</div><div class="d-m">${mg}</div><div class="d-a">${att}</div><div class="d-r">${recent}</div><div class="d-s">
   <div class="store"><div class="row nw" style="justify-content:space-between"><b style="font-size:1.1rem;display:flex;gap:8px;align-items:center">${ic("store")} Online store</b><a href="/" target="_blank">Open ${ic("ext")}</a></div>${stats}
     <div class="lbl">Your store link</div><div class="linkbar">${ic("link")}<span class="url">${esc(url)}</span><button class="btn cp" onclick="copyStoreLink(this)">${ic("copy")} Copy</button></div>
-    <div class="btns"><button class="wa" onclick="shareStoreLink()">${ic("wa")} Share</button><button onclick="showStoreQr()">${ic("qr")} QR code</button></div></div>`;
+    <div class="btns"><button class="wa" onclick="shareStoreLink()">${ic("wa")} Share</button><button onclick="showStoreQr()">${ic("qr")} QR code</button></div></div></div></div>`;
 }
 
 // ----- Products -----
@@ -1468,8 +1491,8 @@ function vCus() {
   <div class="ord-tabs" style="grid-template-columns:repeat(3,1fr);margin-bottom:8px">${[["all", "All"], ["active", "Active"], ["inactive", "Inactive"]].map(([k, l]) => `<button class="${cuFil == k ? "on" : ""}" onclick="cuFil='${k}';draw()">${l}</button>`).join("")}</div>
   <label style="margin:0 0 10px">Sort by<select style="width:100%" onchange="cuSort=this.value;draw()"><option value="recent" ${cuSort == "recent" ? "selected" : ""}>Most recently active</option><option value="stale" ${cuSort == "stale" ? "selected" : ""}>Least recently active (inactive first)</option><option value="value" ${cuSort == "value" ? "selected" : ""}>Highest purchases</option></select></label>
   <p class="mute" style="margin:0 0 10px">Active means they opened your shop while logged in during the last ${ACTIVE_DAYS} days.</p>
-  ${L.map(c => `<div class="card"><div class="row nw" style="justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0"><b>${esc(c.name || "No name yet")}</b><div class="mute" style="overflow-wrap:anywhere">${esc(c.email)}</div><div class="${isActive(c) ? "" : "mute"}" style="font-size:.85rem;${isActive(c) ? "color:var(--ok)" : ""}">${c.last ? "Last active: " + lastTxt(c) : "No visit recorded yet"}</div></div><span class="bd ${c.paid >= c.value && c.value > 0 ? "ok" : c.value > c.paid ? "wn" : "nt"}">${c.value > c.paid ? inr(c.value - c.paid) + " due" : c.value > 0 ? "All paid" : "No orders"}</span></div>
-  <div class="fg keep" style="margin-top:10px;gap:8px"><div><div class="mute">Orders</div><b>${c.orders}</b></div><div><div class="mute">Purchase value</div><b>${inr(c.value)}</b></div><div><div class="mute">Paid</div><b>${inr(c.paid)}</b></div></div></div>`).join("") || '<p class="mute">No customers yet. They appear here when someone makes an account on your store.</p>'}`;
+  <div class="cgrid">${L.map(c => `<div class="card"><div class="row nw" style="justify-content:space-between;align-items:flex-start;gap:10px"><div style="min-width:0"><b>${esc(c.name || "No name yet")}</b><div class="mute" style="overflow-wrap:anywhere">${esc(c.email)}</div><div class="${isActive(c) ? "" : "mute"}" style="font-size:.85rem;${isActive(c) ? "color:var(--ok)" : ""}">${c.last ? "Last active: " + lastTxt(c) : "No visit recorded yet"}</div></div><span class="bd ${c.paid >= c.value && c.value > 0 ? "ok" : c.value > c.paid ? "wn" : "nt"}">${c.value > c.paid ? inr(c.value - c.paid) + " due" : c.value > 0 ? "All paid" : "No orders"}</span></div>
+  <div class="fg keep" style="margin-top:10px;gap:8px"><div><div class="mute">Orders</div><b>${c.orders}</b></div><div><div class="mute">Purchase value</div><b>${inr(c.value)}</b></div><div><div class="mute">Paid</div><b>${inr(c.paid)}</b></div></div></div>`).join("") || '<p class="mute">No customers yet. They appear here when someone makes an account on your store.</p>'}</div>`;
 }
 function vSup() {
   return (owner() ? `<form class="card" onsubmit="addSup(event)"><b>Add a supplier</b><div class="fg" style="margin-top:8px"><label>Name<input name="name" required></label><label>Phone<input name="phone"></label></div>
